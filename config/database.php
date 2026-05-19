@@ -5,7 +5,7 @@ class DatabaseConnection
     private $host = 'localhost';
     private $username = 'root';
     private $password = '';
-    private $database = 'quan_li_ban_quat';
+    private $database = 'quan_ly_ban_quat';
     private $connection;
 
     public function connect()

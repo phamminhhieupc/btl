@@ -13,7 +13,7 @@ class BaseCrudController
         ]);
     }
 
-    public function show(int $id): void
+    public function show(int $id = 0): void
     {
         $this->json([
             'message' => "Show {$this->resource}",
@@ -38,7 +38,7 @@ class BaseCrudController
         ], 201);
     }
 
-    public function edit(int $id): void
+    public function edit(int $id = 0): void
     {
         $this->json([
             'message' => "Form edit {$this->resource}",
@@ -46,7 +46,7 @@ class BaseCrudController
         ]);
     }
 
-    public function update(int $id): void
+    public function update(int $id = 0): void
     {
         $payload = $this->requestData();
 
@@ -57,7 +57,7 @@ class BaseCrudController
         ]);
     }
 
-    public function delete(int $id): void
+    public function delete(int $id = 0): void
     {
         $this->json([
             'message' => "Confirm delete {$this->resource}",
@@ -65,7 +65,7 @@ class BaseCrudController
         ]);
     }
 
-    public function destroy(int $id): void
+    public function destroy(int $id = 0): void
     {
         $this->json([
             'message' => "Delete {$this->resource}",
