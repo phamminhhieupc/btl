@@ -1,0 +1,48 @@
+@baseUrl = http://localhost/BTLWeb/public/index.php?controller=customer
+@customerId = 1
+
+### 1) List customers
+GET {{baseUrl}}&action=index
+
+### 2) Create customer
+POST {{baseUrl}}&action=store
+Content-Type: application/json
+
+{
+  "full_name": "Nguyen Van A",
+  "phone": "0901234567",
+  "email": "a.nguyen@example.com",
+  "address": "Ha Noi"
+}
+
+### 3) Show customer by id (doi customerId dung voi id thuc te trong DB)
+GET {{baseUrl}}&action=show&id={{customerId}}
+
+### 4) Update customer (doi customerId dung voi id thuc te trong DB)
+POST {{baseUrl}}&action=update&id={{customerId}}
+Content-Type: application/json
+
+{
+  "full_name": "Nguyen Van A Updated",
+  "phone": "0901234567",
+  "email": "a.nguyen.updated@example.com",
+  "address": "TP HCM"
+}
+
+### 5) Search by full_name
+GET {{baseUrl}}&action=search&full_name=Nguyen
+
+### 6) Search by email
+GET {{baseUrl}}&action=search&email=example.com
+
+### 7) Search by phone
+GET {{baseUrl}}&action=search&phone=0901
+
+### 8) Check email exists
+GET {{baseUrl}}&action=existsByEmail&email=a.nguyen@example.com
+
+### 9) Check phone exists
+GET {{baseUrl}}&action=existsByPhone&phone=0901234567
+
+### 10) Delete customer (doi customerId dung voi id thuc te trong DB)
+POST {{baseUrl}}&action=destroy&id={{customerId}}

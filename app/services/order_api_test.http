@@ -1,0 +1,54 @@
+@baseUrl = http://localhost/BTLWeb/public/index.php?controller=order
+@orderId = 1
+
+### 1) List orders
+GET {{baseUrl}}&action=index
+
+### 2) Create order with items
+POST {{baseUrl}}&action=store
+Content-Type: application/json
+
+{
+  "order_code": "ORD-TEST-001",
+  "customer_id": 1,
+  "created_by": 1,
+  "order_date": "2026-05-20 10:00:00",
+  "status": "pending",
+  "discount_amount": 10000,
+  "payment_method": "cash",
+  "payment_status": "unpaid",
+  "note": "Don test API",
+  "items": [
+    {
+      "product_id": 1,
+      "quantity": 2,
+      "unit_price": 950000,
+      "discount_amount": 50000
+    },
+    {
+      "product_id": 2,
+      "quantity": 1,
+      "unit_price": 1200000,
+      "discount_amount": 0
+    }
+  ]
+}
+
+### 3) Show order by id
+GET {{baseUrl}}&action=show&id={{orderId}}
+
+### 4) Update order
+POST {{baseUrl}}&action=update&id={{orderId}}
+Content-Type: application/json
+
+{
+  "customer_id": 1,
+  "status": "confirmed",
+  "discount_amount": 20000,
+  "payment_method": "bank_transfer",
+  "payment_status": "paid",
+  "note": "Cap nhat tu API test"
+}
+
+### 5) Delete order
+POST {{baseUrl}}&action=destroy&id={{orderId}}

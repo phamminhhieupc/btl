@@ -1,0 +1,52 @@
+@baseUrl = http://localhost/BTLWeb/public/index.php?controller=product
+
+### 1) List products
+GET {{baseUrl}}&action=index
+
+### 2) Show product by id
+GET {{baseUrl}}&action=show&id=1
+
+### 3) Create product
+POST {{baseUrl}}&action=store
+Content-Type: application/json
+
+{
+  "sku": "FAN-001",
+  "name": "Quat dung test",
+  "category_id": 1,
+  "brand": "Senko",
+  "model": "SK-01",
+  "power_w": 55,
+  "wind_levels": 3,
+  "stock_qty": 20,
+  "image_url": "https://example.com/fan.jpg",
+  "status": "selling",
+  "price": 950000,
+  "cost_price": 700000
+}
+
+### 4) Update product
+POST {{baseUrl}}&action=update&id=1
+Content-Type: application/json
+
+{
+  "sku": "FAN-001",
+  "name": "Quat dung test updated",
+  "category_id": 1,
+  "brand": "Senko",
+  "model": "SK-01A",
+  "power_w": 60,
+  "wind_levels": 5,
+  "stock_qty": 25,
+  "image_url": "https://example.com/fan-updated.jpg",
+  "status": "selling",
+  "price": 1050000,
+  "cost_price": 780000
+}
+
+### 5) Search product by name
+GET {{baseUrl}}&action=search&query=quat
+
+### 6) Delete product
+POST {{baseUrl}}&action=destroy&id=1
+

@@ -5,6 +5,15 @@ use Override;
 
 class CategoryController extends BaseCrudController{
     protected string $resource = 'categories';
+    protected array $publicActions = [];
+    protected array $permissionMap = [
+        'index' => 'product.view',
+        'show' => 'product.view',
+        'search' => 'product.view',
+        'store' => 'product.create',
+        'update' => 'product.update',
+        'destroy' => 'product.delete',
+    ];
     private CategoryModel $model;
     public function __construct()
     {
@@ -16,9 +25,8 @@ class CategoryController extends BaseCrudController{
     {
         $categories = $this->model->readAll()->fetchAll(\PDO::FETCH_ASSOC);
 
-        $this->json([
-            'message' => "List {$this->resource}",
-            'data' => $categories,
+        $this->render($this->resource . '/index', [
+            'items' => $categories,
         ]);
     }
     #[Override]
@@ -28,22 +36,23 @@ class CategoryController extends BaseCrudController{
         $this->model->name = $payload['name'] ?? '';
         $this->model->description = $payload['description'] ?? '';
         $ok = $this->model->create();
-        $this->json([
-            'message' => $ok ? "Create {$this->resource} success" : "Create {$this->resource} failed",
-            'data' => $payload,
-        ], $ok ? 201 : 400);
+        if ($ok) {
+            $this->setFlash('success', "Create category success");
+            $this->redirect('?controller=category&action=index');
+        } else {
+            $this->setFlash('error', "Create category failed");
+            $this->redirect('?controller=category&action=create');
+        }
     }
     public function show(int $id = 0):void{
         $category = $this->model->readById($id)->fetch(\PDO::FETCH_ASSOC);
         if($category){
-            $this->json([
-                'message' => "Show {$this->resource}",
-                'data' => $category,
+            $this->render($this->resource . '/show', [
+                'item' => $category,
             ]);
         }else{
-            $this->json([
-                'message' => "Category not found",
-            ], 404);
+            $this->setFlash('error', 'Category not found');
+            $this->redirect('?controller=category&action=index');
         }
     }
     public function update(int $id = 0): void
@@ -52,17 +61,33 @@ class CategoryController extends BaseCrudController{
         $this->model->name = $payload['name'] ?? '';
         $this->model->description = $payload['description'] ?? '';
         $ok = $this->model->update($id);
-        $this->json([
-            'message' => $ok ? "Update {$this->resource} success" : "Update {$this->resource} failed",
-            'data' => $payload,
-        ], $ok ? 200 : 400);
+        if ($ok) {
+            $this->setFlash('success', "Update category success");
+            $this->redirect('?controller=category&action=edit&id=' . $id);
+        } else {
+            $this->setFlash('error', "Update category failed");
+            $this->redirect('?controller=category&action=edit&id=' . $id);
+        }
+    }
+    public function delete(int $id = 0): void
+    {
+        $category = $this->model->readById($id)->fetch(\PDO::FETCH_ASSOC);
+        if ($category) {
+            $this->render($this->resource . '/delete', ['item' => $category]);
+        } else {
+            $this->setFlash('error', 'Category not found');
+            $this->redirect('?controller=category&action=index');
+        }
     }
     public function destroy(int $id = 0): void
     {
         $ok = $this->model->delete($id);
-        $this->json([
-            'message' => $ok ? "Delete {$this->resource} success" : "Delete {$this->resource} failed",
-        ], $ok ? 200 : 400);
+        if ($ok) {
+            $this->setFlash('success', "Delete category success");
+        } else {
+            $this->setFlash('error', "Delete category failed");
+        }
+        $this->redirect('?controller=category&action=index');
     }
     public function search(): void
     {

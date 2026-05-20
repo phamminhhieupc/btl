@@ -1,0 +1,54 @@
+@baseUrl = http://localhost/BTLWeb/public/index.php?controller=user
+@userId = 1
+
+### 1) List users
+GET {{baseUrl}}&action=index
+
+### 2) Create user
+POST {{baseUrl}}&action=store
+Content-Type: application/json
+
+{
+  "username": "staff01",
+  "email": "staff01@example.com",
+  "password": "123456",
+  "full_name": "Nhan Vien 01",
+  "phone": "0909000001",
+  "status": "active"
+}
+
+### 3) Show user by id
+GET {{baseUrl}}&action=show&id={{userId}}
+
+### 4) Update user
+POST {{baseUrl}}&action=update&id={{userId}}
+Content-Type: application/json
+
+{
+  "username": "staff01",
+  "email": "staff01.updated@example.com",
+  "full_name": "Nhan Vien 01 Updated",
+  "phone": "0909009999",
+  "status": "active"
+}
+
+### 5) Change password
+POST {{baseUrl}}&action=changePassword&id={{userId}}
+Content-Type: application/json
+
+{
+  "password": "newpassword123"
+}
+
+### 6) Search by exact username/email
+GET {{baseUrl}}&action=search&query=staff01
+
+### 7) Check username exists
+GET {{baseUrl}}&action=existsByUsername&username=staff01
+
+### 8) Check email exists
+GET {{baseUrl}}&action=existsByEmail&email=staff01@example.com
+
+### 9) Delete user
+POST {{baseUrl}}&action=destroy&id={{userId}}
+

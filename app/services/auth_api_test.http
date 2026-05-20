@@ -1,0 +1,20 @@
+@baseUrl = http://localhost/BTLWeb/public/index.php?controller=auth
+
+### 1) Login (username or email)
+POST {{baseUrl}}&action=login
+Content-Type: application/json
+
+{
+  "login": "admin",
+  "password": "admin123456"
+}
+
+### 2) Current user (requires session cookie)
+GET {{baseUrl}}&action=me
+
+### 3) Check permission for current user
+GET {{baseUrl}}&action=checkPermission&permission_code=order.create
+
+### 4) Logout
+POST {{baseUrl}}&action=logout
+

@@ -78,4 +78,26 @@ class ProductModel extends CoreModel{
         return $stmt;
     }
 
+    public function decreaseStock($id, $quantity){
+        $SQL = "update $this->table set stock_qty = stock_qty - :quantity where id = :id and stock_qty >= :quantity";
+        $stmt = $this->conn->prepare($SQL);
+        $stmt->bindValue(':quantity', (int)$quantity, \PDO::PARAM_INT);
+        $stmt->bindValue(':id', (int)$id, \PDO::PARAM_INT);
+        if(!$stmt->execute()){
+            return false;
+        }
+        return $stmt->rowCount() > 0;
+    }
+
+    public function increaseStock($id, $quantity){
+        $SQL = "update $this->table set stock_qty = stock_qty + :quantity where id = :id";
+        $stmt = $this->conn->prepare($SQL);
+        $stmt->bindValue(':quantity', (int)$quantity, \PDO::PARAM_INT);
+        $stmt->bindValue(':id', (int)$id, \PDO::PARAM_INT);
+        if(!$stmt->execute()){
+            return false;
+        }
+        return $stmt->rowCount() > 0;
+    }
+
 }

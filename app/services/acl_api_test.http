@@ -1,0 +1,99 @@
+@roleBase = http://localhost/BTLWeb/public/index.php?controller=role
+@permissionBase = http://localhost/BTLWeb/public/index.php?controller=permission
+@userRoleBase = http://localhost/BTLWeb/public/index.php?controller=userRole
+@rolePermissionBase = http://localhost/BTLWeb/public/index.php?controller=rolePermission
+
+@roleId = 1
+@permissionId = 1
+@userId = 1
+
+### ROLE: list
+GET {{roleBase}}&action=index
+
+### ROLE: create
+POST {{roleBase}}&action=store
+Content-Type: application/json
+
+{
+  "name": "sale_lead",
+  "description": "Quan ly nhom ban hang"
+}
+
+### ROLE: update
+POST {{roleBase}}&action=update&id={{roleId}}
+Content-Type: application/json
+
+{
+  "name": "sale_lead",
+  "description": "Cap nhat mo ta role"
+}
+
+### ROLE: search
+GET {{roleBase}}&action=search&query=sale
+
+### PERMISSION: list
+GET {{permissionBase}}&action=index
+
+### PERMISSION: create
+POST {{permissionBase}}&action=store
+Content-Type: application/json
+
+{
+  "code": "inventory.adjust",
+  "description": "Dieu chinh ton kho"
+}
+
+### PERMISSION: update
+POST {{permissionBase}}&action=update&id={{permissionId}}
+Content-Type: application/json
+
+{
+  "code": "inventory.adjust",
+  "description": "Cap nhat mo ta permission"
+}
+
+### PERMISSION: search
+GET {{permissionBase}}&action=search&query=inventory
+
+### USER_ROLE: assign role to user
+POST {{userRoleBase}}&action=assign
+Content-Type: application/json
+
+{
+  "user_id": {{userId}},
+  "role_id": {{roleId}}
+}
+
+### USER_ROLE: list by user_id
+GET {{userRoleBase}}&action=index&user_id={{userId}}
+
+### USER_ROLE: unassign
+POST {{userRoleBase}}&action=unassign
+Content-Type: application/json
+
+{
+  "user_id": {{userId}},
+  "role_id": {{roleId}}
+}
+
+### ROLE_PERMISSION: assign permission to role
+POST {{rolePermissionBase}}&action=assign
+Content-Type: application/json
+
+{
+  "role_id": {{roleId}},
+  "permission_id": {{permissionId}}
+}
+
+### ROLE_PERMISSION: list by role_id
+GET {{rolePermissionBase}}&action=index&role_id={{roleId}}
+
+### ROLE_PERMISSION: unassign
+POST {{rolePermissionBase}}&action=unassign
+Content-Type: application/json
+
+{
+  "role_id": {{roleId}},
+  "permission_id": {{permissionId}}
+}
+
