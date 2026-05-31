@@ -1,16 +1,34 @@
 <?php require ROOT_PATH . '/app/Views/layouts/header.php'; ?>
+
 <section class="card">
-    <h2>Them customer</h2>
+    <h2>Thêm khách hàng</h2>
+    <p class="muted">Thông tin này dùng khi tạo đơn hàng và giao hàng.</p>
+
     <form method="post" action="?controller=customer&action=store">
-        <label>Họ và Tên</label>
-        <input type="text" name="full_name" required>
-        <label style="margin-top:10px;">Số điện thoại</label>
-        <input type="text" name="phone" required>
-        <label style="margin-top:10px;">Email</label>
-        <input type="email" name="email">
-        <label style="margin-top:10px;">Địa chỉ</label>
-        <textarea name="address" rows="3"></textarea>
-        <button type="submit" style="margin-top:12px;">Luu</button>
+        <div class="row">
+            <div class="col-6">
+                <label>Họ và tên</label>
+                <input type="text" name="full_name" required placeholder="Nguyễn Văn An">
+            </div>
+            <div class="col-6">
+                <label>Số điện thoại</label>
+                <input type="text" name="phone" required placeholder="0901234567">
+            </div>
+            <div class="col-6">
+                <label>Email</label>
+                <input type="email" name="email" placeholder="khach@example.com">
+            </div>
+            <div class="col-6">
+                <label>Địa chỉ</label>
+                <input type="text" name="address" placeholder="Số nhà, đường, quận/huyện">
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit">Lưu khách hàng</button>
+            <a class="btn secondary" href="?controller=customer&action=index">Quay lại</a>
+        </div>
     </form>
 </section>
+
 <?php require ROOT_PATH . '/app/Views/layouts/footer.php'; ?>

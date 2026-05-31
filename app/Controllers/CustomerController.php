@@ -38,7 +38,7 @@ class CustomerController extends BaseCrudController
                 'item' => $customer,
             ]);
         }else{
-            $this->setFlash('error', 'Customer not found');
+            $this->setFlash('error', 'Không tìm thấy khách hàng');
             $this->redirect('?controller=customer&action=index');
         }
     }
@@ -48,7 +48,7 @@ class CustomerController extends BaseCrudController
         if ($customer) {
             $this->render($this->resource . '/edit', ['item' => $customer]);
         } else {
-            $this->setFlash('error', 'Customer not found');
+            $this->setFlash('error', 'Không tìm thấy khách hàng');
             $this->redirect('?controller=customer&action=index');
         }
     }
@@ -58,7 +58,7 @@ class CustomerController extends BaseCrudController
         if ($customer) {
             $this->render($this->resource . '/delete', ['item' => $customer]);
         } else {
-            $this->setFlash('error', 'Customer not found');
+            $this->setFlash('error', 'Không tìm thấy khách hàng');
             $this->redirect('?controller=customer&action=index');
         }
     }
@@ -71,19 +71,19 @@ class CustomerController extends BaseCrudController
         $address = trim((string)($payload['address'] ?? ''));
 
         if ($fullName === '' || $phone === '') {
-            $this->setFlash('error', 'full_name and phone are required');
+            $this->setFlash('error', 'Họ tên và số điện thoại là bắt buộc');
             $this->redirect('?controller=customer&action=create');
             return;
         }
 
         if ($this->model->existsByPhone($phone)) {
-            $this->setFlash('error', 'Phone already exists');
+            $this->setFlash('error', 'Số điện thoại đã tồn tại');
             $this->redirect('?controller=customer&action=create');
             return;
         }
 
         if ($email !== '' && $this->model->existsByEmail($email)) {
-            $this->setFlash('error', 'Email already exists');
+            $this->setFlash('error', 'Email đã tồn tại');
             $this->redirect('?controller=customer&action=create');
             return;
         }
@@ -95,10 +95,10 @@ class CustomerController extends BaseCrudController
         $ok = $this->model->create();
         
         if ($ok) {
-            $this->setFlash('success', "Create customer success");
+            $this->setFlash('success', 'Thêm khách hàng thành công');
             $this->redirect('?controller=customer&action=index');
         } else {
-            $this->setFlash('error', "Create customer failed");
+            $this->setFlash('error', 'Thêm khách hàng thất bại');
             $this->redirect('?controller=' . $this->resource . '&action=create');
         }
     }
@@ -106,7 +106,7 @@ class CustomerController extends BaseCrudController
     {
         $customer = $this->model->readById($id)->fetch(\PDO::FETCH_ASSOC);
         if (!$customer) {
-            $this->setFlash('error', 'Customer not found');
+            $this->setFlash('error', 'Không tìm thấy khách hàng');
             $this->redirect('?controller=' . $this->resource . '&action=index');
             return;
         }
@@ -118,7 +118,7 @@ class CustomerController extends BaseCrudController
         $address = trim((string)($payload['address'] ?? $customer['address']));
 
         if ($fullName === '' || $phone === '') {
-            $this->setFlash('error', 'full_name and phone are required');
+            $this->setFlash('error', 'Họ tên và số điện thoại là bắt buộc');
             $this->redirect('?controller=' . $this->resource . '&action=edit&id=' . $id);
             return;
         }
@@ -127,7 +127,7 @@ class CustomerController extends BaseCrudController
             $phoneOwner = $this->model->readByPhone($phone)->fetchAll(\PDO::FETCH_ASSOC);
             foreach ($phoneOwner as $c) {
                 if ((int)$c['id'] !== $id && $c['phone'] === $phone) {
-                    $this->setFlash('error', 'Phone already exists');
+                    $this->setFlash('error', 'Số điện thoại đã tồn tại');
                     $this->redirect('?controller=' . $this->resource . '&action=edit&id=' . $id);
                     return;
                 }
@@ -138,7 +138,7 @@ class CustomerController extends BaseCrudController
             $emailOwner = $this->model->readByEmail($email)->fetchAll(\PDO::FETCH_ASSOC);
             foreach ($emailOwner as $c) {
                 if ((int)$c['id'] !== $id && $c['email'] === $email) {
-                    $this->setFlash('error', 'Email already exists');
+                    $this->setFlash('error', 'Email đã tồn tại');
                     $this->redirect('?controller=' . $this->resource . '&action=edit&id=' . $id);
                     return;
                 }
@@ -152,10 +152,10 @@ class CustomerController extends BaseCrudController
         $ok = $this->model->update($id);
         
         if ($ok) {
-            $this->setFlash('success', "Update customer success");
+            $this->setFlash('success', 'Cập nhật khách hàng thành công');
             $this->redirect('?controller=' . $this->resource . '&action=index');
         } else {
-            $this->setFlash('error', "Update customer failed");
+            $this->setFlash('error', 'Cập nhật khách hàng thất bại');
             $this->redirect('?controller=' . $this->resource . '&action=edit&id=' . $id);
         }
     }
@@ -163,9 +163,9 @@ class CustomerController extends BaseCrudController
     {
         $ok = $this->model->delete($id);
         if ($ok) {
-            $this->setFlash('success', "Delete customer success");
+            $this->setFlash('success', 'Xóa khách hàng thành công');
         } else {
-            $this->setFlash('error', "Delete customer failed");
+            $this->setFlash('error', 'Xóa khách hàng thất bại');
         }
         $this->redirect('?controller=customer&action=index');
     }

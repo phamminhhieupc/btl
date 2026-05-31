@@ -2,10 +2,11 @@
 
 namespace App\Controllers;
 
+use App\Models\CustomerModel;
+use App\Models\InventoryTransactionModel;
 use App\Models\OrderItemModel;
 use App\Models\OrderModel;
 use App\Models\ProductModel;
-use App\Models\InventoryTransactionModel;
 
 class OrderController extends BaseCrudController
 {
@@ -18,9 +19,11 @@ class OrderController extends BaseCrudController
         'update' => 'order.update',
         'destroy' => 'order.cancel',
     ];
+
     private OrderModel $model;
     private OrderItemModel $orderItemModel;
     private ProductModel $productModel;
+    private CustomerModel $customerModel;
     private InventoryTransactionModel $inventoryModel;
     private \PDO $db;
 
@@ -31,6 +34,7 @@ class OrderController extends BaseCrudController
         $this->model = new OrderModel($this->db);
         $this->orderItemModel = new OrderItemModel($this->db);
         $this->productModel = new ProductModel($this->db);
+        $this->customerModel = new CustomerModel($this->db);
         $this->inventoryModel = new InventoryTransactionModel($this->db);
     }
 
@@ -44,70 +48,71 @@ class OrderController extends BaseCrudController
     {
         $order = $this->model->readById($id)->fetch(\PDO::FETCH_ASSOC);
         if (!$order) {
-            $this->setFlash('error', 'Order not found');
+            $this->setFlash('error', 'Không tìm thấy đơn hàng');
             $this->redirect('?controller=order&action=index');
-            return;
         }
 
-        $items = $this->orderItemModel->readByOrderId($id)->fetchAll(\PDO::FETCH_ASSOC);
+        $orderItems = $this->orderItemModel->readByOrderId($id)->fetchAll(\PDO::FETCH_ASSOC);
+        $productsById = [];
+        foreach ($this->productModel->readAll()->fetchAll(\PDO::FETCH_ASSOC) as $product) {
+            $productsById[(int)$product['id']] = $product;
+        }
 
         $this->render($this->resource . '/show', [
             'item' => $order,
-            'orderItems' => $items,
+            'orderItems' => $orderItems,
+            'productsById' => $productsById,
+        ]);
+    }
+
+    public function create(): void
+    {
+        $customers = $this->customerModel->readAll()->fetchAll(\PDO::FETCH_ASSOC);
+        $products = $this->productModel->readAll()->fetchAll(\PDO::FETCH_ASSOC);
+        $this->render($this->resource . '/create', [
+            'customers' => $customers,
+            'products' => $products,
         ]);
     }
 
     public function edit(int $id = 0): void
     {
         $order = $this->model->readById($id)->fetch(\PDO::FETCH_ASSOC);
-        if ($order) {
-            $this->render($this->resource . '/edit', ['item' => $order]);
-        } else {
-            $this->setFlash('error', 'Order not found');
+        if (!$order) {
+            $this->setFlash('error', 'Không tìm thấy đơn hàng');
             $this->redirect('?controller=order&action=index');
         }
+
+        $customers = $this->customerModel->readAll()->fetchAll(\PDO::FETCH_ASSOC);
+        $this->render($this->resource . '/edit', [
+            'item' => $order,
+            'customers' => $customers,
+        ]);
     }
 
     public function delete(int $id = 0): void
     {
         $order = $this->model->readById($id)->fetch(\PDO::FETCH_ASSOC);
-        if ($order) {
-            $this->render($this->resource . '/delete', ['item' => $order]);
-        } else {
-            $this->setFlash('error', 'Order not found');
+        if (!$order) {
+            $this->setFlash('error', 'Không tìm thấy đơn hàng');
             $this->redirect('?controller=order&action=index');
         }
-    }
 
-    public function create(): void
-    {
-        $this->render($this->resource . '/create');
+        $this->render($this->resource . '/delete', ['item' => $order]);
     }
 
     public function store(): void
     {
         $payload = $this->requestData();
-        
-        // Form submits as application/x-www-form-urlencoded, so we parse items if passed as array, else we fake one for testing
-        // To properly support form submission of items, the view should send items[0][product_id], etc.
         $items = $payload['items'] ?? [];
-        
-        // Bắt lỗi items trống cho giao diện test: tạo 1 item ảo nếu không có items
+
         if (!is_array($items) || count($items) === 0) {
-            // This is just a fallback to make the simple form work. In a real app, JS will build the items array.
-            $items = [
-                [
-                    'product_id' => 1,
-                    'quantity' => 1,
-                    'unit_price' => 100000,
-                    'discount_amount' => 0
-                ]
-            ];
+            $this->setFlash('error', 'Vui lòng chọn ít nhất một sản phẩm');
+            $this->redirect('?controller=order&action=create');
         }
 
         $normalizedItems = [];
         $subtotal = 0.0;
-
         foreach ($items as $item) {
             $productId = (int)($item['product_id'] ?? 0);
             $quantity = (int)($item['quantity'] ?? 0);
@@ -115,16 +120,14 @@ class OrderController extends BaseCrudController
             $discountAmount = (float)($item['discount_amount'] ?? 0);
 
             if ($productId <= 0 || $quantity <= 0 || $unitPrice < 0 || $discountAmount < 0) {
-                $this->setFlash('error', 'Invalid items payload');
-                $this->redirect('?controller=' . $this->resource . '&action=create');
-                return;
+                $this->setFlash('error', 'Thông tin sản phẩm trong đơn không hợp lệ');
+                $this->redirect('?controller=order&action=create');
             }
 
             $lineTotal = ($quantity * $unitPrice) - $discountAmount;
             if ($lineTotal < 0) {
-                $this->setFlash('error', 'line_total cannot be negative');
-                $this->redirect('?controller=' . $this->resource . '&action=create');
-                return;
+                $this->setFlash('error', 'Thành tiền không được âm');
+                $this->redirect('?controller=order&action=create');
             }
 
             $subtotal += $lineTotal;
@@ -140,14 +143,13 @@ class OrderController extends BaseCrudController
         $orderDiscount = (float)($payload['discount_amount'] ?? 0);
         $totalAmount = $subtotal - $orderDiscount;
         if ($totalAmount < 0) {
-            $this->setFlash('error', 'total_amount cannot be negative');
-            $this->redirect('?controller=' . $this->resource . '&action=create');
-            return;
+            $this->setFlash('error', 'Tổng tiền không được âm');
+            $this->redirect('?controller=order&action=create');
         }
 
         $this->model->order_code = trim((string)($payload['order_code'] ?? '')) ?: $this->generateOrderCode();
         $this->model->customer_id = isset($payload['customer_id']) && $payload['customer_id'] !== '' ? (int)$payload['customer_id'] : null;
-        $this->model->created_by = (int)($payload['created_by'] ?? 1); // fallback to 1 if not provided
+        $this->model->created_by = (int)($_SESSION['auth_user']['id'] ?? 1);
         $this->model->order_date = trim((string)($payload['order_date'] ?? date('Y-m-d H:i:s')));
         $this->model->status = trim((string)($payload['status'] ?? 'pending'));
         $this->model->subtotal = $subtotal;
@@ -156,92 +158,47 @@ class OrderController extends BaseCrudController
         $this->model->payment_method = trim((string)($payload['payment_method'] ?? 'cash'));
         $this->model->payment_status = trim((string)($payload['payment_status'] ?? 'unpaid'));
         $this->model->note = trim((string)($payload['note'] ?? ''));
-        $allowedStatus = ['pending', 'confirmed', 'shipping', 'completed', 'cancelled'];
-        $allowedPaymentMethods = ['cash', 'bank_transfer', 'card', 'e_wallet'];
-        $allowedPaymentStatus = ['unpaid', 'paid', 'refunded'];
 
-        if (!in_array($this->model->status, $allowedStatus, true)) {
-            $this->setFlash('error', 'Invalid order status');
-            $this->redirect('?controller=' . $this->resource . '&action=create');
-            return;
-        }
-        if (!in_array($this->model->payment_method, $allowedPaymentMethods, true)) {
-            $this->setFlash('error', 'Invalid payment_method');
-            $this->redirect('?controller=' . $this->resource . '&action=create');
-            return;
-        }
-        if (!in_array($this->model->payment_status, $allowedPaymentStatus, true)) {
-            $this->setFlash('error', 'Invalid payment_status');
-            $this->redirect('?controller=' . $this->resource . '&action=create');
-            return;
-        }
-
-        if ($this->model->created_by <= 0) {
-            $this->setFlash('error', 'created_by is required');
-            $this->redirect('?controller=' . $this->resource . '&action=create');
+        if (!$this->validateOrderEnums($this->model->status, $this->model->payment_method, $this->model->payment_status, '?controller=order&action=create')) {
             return;
         }
 
         if ($this->model->readByOrderCode($this->model->order_code)->fetch(\PDO::FETCH_ASSOC)) {
-            $this->setFlash('error', 'order_code already exists');
-            $this->redirect('?controller=' . $this->resource . '&action=create');
-            return;
+            $this->setFlash('error', 'Mã đơn hàng đã tồn tại');
+            $this->redirect('?controller=order&action=create');
         }
 
         try {
             $this->db->beginTransaction();
 
             if (!$this->model->create()) {
-                $this->db->rollBack();
-                $this->setFlash('error', 'Create order failed');
-                $this->redirect('?controller=' . $this->resource . '&action=create');
-                return;
+                throw new \RuntimeException('Tạo đơn hàng thất bại');
             }
 
             $orderId = $this->model->getLastInsertId();
             if (!$this->orderItemModel->createMany($orderId, $normalizedItems)) {
-                $this->db->rollBack();
-                $this->setFlash('error', 'Create order items failed');
-                $this->redirect('?controller=' . $this->resource . '&action=create');
-                return;
+                throw new \RuntimeException('Tạo chi tiết đơn hàng thất bại');
             }
 
             foreach ($normalizedItems as $item) {
-                $okDecrease = $this->productModel->decreaseStock($item['product_id'], $item['quantity']);
-                if (!$okDecrease) {
-                    $this->db->rollBack();
-                    $this->setFlash('error', 'Insufficient stock or product not found');
-                    $this->redirect('?controller=' . $this->resource . '&action=create');
-                    return;
+                if (!$this->productModel->decreaseStock($item['product_id'], $item['quantity'])) {
+                    throw new \RuntimeException('Sản phẩm không đủ tồn kho hoặc không tồn tại');
                 }
 
-                $note = 'Export from order ' . $this->model->order_code;
-                $okInventory = $this->inventoryModel->create(
-                    $item['product_id'],
-                    'export',
-                    $item['quantity'],
-                    $this->model->created_by,
-                    'order',
-                    $orderId,
-                    $note
-                );
-                if (!$okInventory) {
-                    $this->db->rollBack();
-                    $this->setFlash('error', 'Create inventory transaction failed');
-                    $this->redirect('?controller=' . $this->resource . '&action=create');
-                    return;
+                if (!$this->inventoryModel->create($item['product_id'], 'export', $item['quantity'], $this->model->created_by, 'order', $orderId, 'Xuất kho theo đơn ' . $this->model->order_code)) {
+                    throw new \RuntimeException('Ghi nhận xuất kho thất bại');
                 }
             }
 
             $this->db->commit();
-            $this->setFlash('success', 'Create orders success');
-            $this->redirect('?controller=' . $this->resource . '&action=index');
+            $this->setFlash('success', 'Tạo đơn hàng thành công');
+            $this->redirect('?controller=order&action=index');
         } catch (\Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }
-            $this->setFlash('error', 'Create order failed: ' . $e->getMessage());
-            $this->redirect('?controller=' . $this->resource . '&action=create');
+            $this->setFlash('error', $e->getMessage());
+            $this->redirect('?controller=order&action=create');
         }
     }
 
@@ -249,34 +206,16 @@ class OrderController extends BaseCrudController
     {
         $order = $this->model->readById($id)->fetch(\PDO::FETCH_ASSOC);
         if (!$order) {
-            $this->setFlash('error', 'Order not found');
-            $this->redirect('?controller=' . $this->resource . '&action=index');
-            return;
+            $this->setFlash('error', 'Không tìm thấy đơn hàng');
+            $this->redirect('?controller=order&action=index');
         }
 
         $payload = $this->requestData();
-        $oldStatus = (string)$order['status'];
         $newStatus = trim((string)($payload['status'] ?? $order['status']));
-        $allowedStatus = ['pending', 'confirmed', 'shipping', 'completed', 'cancelled'];
-        $allowedPaymentMethods = ['cash', 'bank_transfer', 'card', 'e_wallet'];
-        $allowedPaymentStatus = ['unpaid', 'paid', 'refunded'];
-
-        if (!in_array($newStatus, $allowedStatus, true)) {
-            $this->setFlash('error', 'Invalid order status');
-            $this->redirect('?controller=' . $this->resource . '&action=edit&id='.$id);
-            return;
-        }
-
         $paymentMethod = trim((string)($payload['payment_method'] ?? $order['payment_method']));
         $paymentStatus = trim((string)($payload['payment_status'] ?? $order['payment_status']));
-        if (!in_array($paymentMethod, $allowedPaymentMethods, true)) {
-            $this->setFlash('error', 'Invalid payment_method');
-            $this->redirect('?controller=' . $this->resource . '&action=edit&id='.$id);
-            return;
-        }
-        if (!in_array($paymentStatus, $allowedPaymentStatus, true)) {
-            $this->setFlash('error', 'Invalid payment_status');
-            $this->redirect('?controller=' . $this->resource . '&action=edit&id='.$id);
+
+        if (!$this->validateOrderEnums($newStatus, $paymentMethod, $paymentStatus, '?controller=order&action=edit&id=' . $id)) {
             return;
         }
 
@@ -289,73 +228,64 @@ class OrderController extends BaseCrudController
 
         try {
             $this->db->beginTransaction();
-            $ok = $this->model->update($id);
-            if (!$ok) {
-                $this->db->rollBack();
-                $this->setFlash('error', 'Update orders failed');
-                $this->redirect('?controller=' . $this->resource . '&action=edit&id='.$id);
-                return;
+            if (!$this->model->update($id)) {
+                throw new \RuntimeException('Cập nhật đơn hàng thất bại');
             }
 
-            if ($oldStatus !== 'cancelled' && $newStatus === 'cancelled') {
+            if ((string)$order['status'] !== 'cancelled' && $newStatus === 'cancelled') {
                 $items = $this->orderItemModel->readByOrderId($id)->fetchAll(\PDO::FETCH_ASSOC);
-                $createdBy = (int)$order['created_by'];
                 foreach ($items as $item) {
-                    $restock = $this->productModel->increaseStock((int)$item['product_id'], (int)$item['quantity']);
-                    if (!$restock) {
-                        $this->db->rollBack();
-                        $this->setFlash('error', 'Restock failed while cancelling order');
-                        $this->redirect('?controller=' . $this->resource . '&action=edit&id='.$id);
-                        return;
+                    if (!$this->productModel->increaseStock((int)$item['product_id'], (int)$item['quantity'])) {
+                        throw new \RuntimeException('Hoàn kho thất bại khi hủy đơn');
                     }
-
-                    $note = 'Restock from cancelled order ' . $order['order_code'];
-                    $okInventory = $this->inventoryModel->create(
-                        (int)$item['product_id'],
-                        'import',
-                        (int)$item['quantity'],
-                        $createdBy,
-                        'order',
-                        $id,
-                        $note
-                    );
-                    if (!$okInventory) {
-                        $this->db->rollBack();
-                        $this->setFlash('error', 'Create inventory transaction failed');
-                        $this->redirect('?controller=' . $this->resource . '&action=edit&id='.$id);
-                        return;
+                    if (!$this->inventoryModel->create((int)$item['product_id'], 'import', (int)$item['quantity'], (int)$order['created_by'], 'order', $id, 'Hoàn kho do hủy đơn ' . $order['order_code'])) {
+                        throw new \RuntimeException('Ghi nhận nhập kho thất bại');
                     }
                 }
             }
 
             $this->db->commit();
+            $this->setFlash('success', 'Cập nhật đơn hàng thành công');
+            $this->redirect('?controller=order&action=index');
         } catch (\Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }
-            $this->setFlash('error', 'Update orders failed: ' . $e->getMessage());
-            $this->redirect('?controller=' . $this->resource . '&action=edit&id='.$id);
-            return;
+            $this->setFlash('error', $e->getMessage());
+            $this->redirect('?controller=order&action=edit&id=' . $id);
         }
-
-        $this->setFlash('success', 'Update orders success');
-        $this->redirect('?controller=order&action=index');
     }
 
     public function destroy(int $id = 0): void
     {
         $ok = $this->model->delete($id);
-        if (!$ok) {
-            $this->setFlash('error', 'Delete orders failed');
-            $this->redirect('?controller=' . $this->resource . '&action=index');
-            return;
-        }
-        $this->setFlash('success', 'Delete orders success');
+        $this->setFlash($ok ? 'success' : 'error', $ok ? 'Xóa đơn hàng thành công' : 'Xóa đơn hàng thất bại');
         $this->redirect('?controller=order&action=index');
+    }
+
+    private function validateOrderEnums(string $status, string $paymentMethod, string $paymentStatus, string $redirectUrl): bool
+    {
+        if (!in_array($status, ['pending', 'confirmed', 'shipping', 'completed', 'cancelled'], true)) {
+            $this->setFlash('error', 'Trạng thái đơn hàng không hợp lệ');
+            $this->redirect($redirectUrl);
+            return false;
+        }
+        if (!in_array($paymentMethod, ['cash', 'bank_transfer', 'card', 'e_wallet'], true)) {
+            $this->setFlash('error', 'Phương thức thanh toán không hợp lệ');
+            $this->redirect($redirectUrl);
+            return false;
+        }
+        if (!in_array($paymentStatus, ['unpaid', 'paid', 'refunded'], true)) {
+            $this->setFlash('error', 'Trạng thái thanh toán không hợp lệ');
+            $this->redirect($redirectUrl);
+            return false;
+        }
+
+        return true;
     }
 
     private function generateOrderCode(): string
     {
-        return 'ORD-' . date('YmdHis') . '-' . random_int(100, 999);
+        return 'DH-' . date('YmdHis') . '-' . random_int(100, 999);
     }
 }

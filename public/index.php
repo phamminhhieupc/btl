@@ -35,6 +35,8 @@ $routes = [
     ],
     'auth' => [
         'login' => ['GET', 'POST'],
+        'register' => ['GET', 'POST'],
+        'forgotPassword' => ['GET', 'POST'],
         'logout' => ['POST'],
         'me' => ['GET'],
         'checkPermission' => ['GET'],
@@ -127,6 +129,9 @@ $routes = [
         'cart' => ['GET', 'POST'],
         'add_to_cart' => ['POST'],
         'remove_from_cart' => ['GET'],
+        'checkout' => ['GET'],
+        'place_order' => ['POST'],
+        'order_success' => ['GET'],
     ],
 ];
 

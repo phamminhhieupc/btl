@@ -1,8 +1,10 @@
     </main>
 
-    <footer style="background: var(--card-bg); padding: 40px 20px; text-align: center; border-top: 1px solid var(--border); margin-top: 50px;">
-        <p style="color: #7A756D; font-size: 15px;">&copy; <?= date('Y') ?> Kimson Fan Store. All rights reserved.</p>
-        <p style="color: #A39171; font-size: 14px; margin-top: 10px; font-weight: 300;">Crafted with Wabi-Sabi aesthetics.</p>
+    <footer style="background: #fff; padding: 34px 28px; border-top: 1px solid var(--border); margin-top: 10px;">
+        <div style="max-width: 1440px; margin: 0 auto; display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; color: var(--muted); font-size: 14px;">
+            <p>&copy; <?= date('Y') ?> Kimson Fan Store. All rights reserved.</p>
+            <p style="color: var(--primary); font-weight: 600;">Quạt chính hãng - bảo hành rõ ràng - giao hàng nhanh.</p>
+        </div>
     </footer>
 </body>
 </html>

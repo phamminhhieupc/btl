@@ -4,35 +4,53 @@
     .cart-container {
         background: var(--card-bg);
         border-radius: 24px;
-        padding: 40px;
+        padding: 34px;
         border: 1px solid var(--border);
         box-shadow: var(--shadow);
     }
 
-    h1 {
-        font-size: 32px;
-        font-weight: 300;
-        margin-bottom: 30px;
-        color: var(--text-color);
-        padding-bottom: 20px;
+    .cart-title {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: flex-start;
+        margin-bottom: 24px;
+        padding-bottom: 18px;
         border-bottom: 1px solid var(--border);
+    }
+
+    .cart-title h1 {
+        font-size: 34px;
+        margin: 0;
+    }
+
+    .cart-title p {
+        color: var(--muted);
+        margin-top: 4px;
+    }
+
+    .cart-table-wrap {
+        overflow-x: auto;
     }
 
     .cart-table {
         width: 100%;
+        min-width: 760px;
         border-collapse: collapse;
     }
 
     .cart-table th {
         text-align: left;
-        color: #7A756D;
-        font-weight: 500;
-        padding-bottom: 15px;
+        color: var(--muted);
+        font-weight: 800;
+        padding: 12px 0;
         border-bottom: 1px solid var(--border);
+        font-size: 13px;
+        text-transform: uppercase;
     }
 
     .cart-table td {
-        padding: 20px 0;
+        padding: 18px 0;
         border-bottom: 1px solid var(--border);
         vertical-align: middle;
     }
@@ -40,29 +58,52 @@
     .cart-item-info {
         display: flex;
         align-items: center;
-        gap: 20px;
+        gap: 16px;
     }
 
     .cart-item-img {
-        width: 80px;
-        height: 80px;
-        background: #F0EFEB;
-        border-radius: 12px;
+        width: 86px;
+        height: 86px;
+        position: relative;
+        background:
+            radial-gradient(circle at 50% 76%, rgba(168,121,59,0.20), transparent 42%),
+            linear-gradient(145deg, rgba(255,255,255,0.96), rgba(238,242,246,0.90));
+        border: 1px solid rgba(255,255,255,0.86);
+        border-radius: 16px;
         display: flex;
         align-items: center;
         justify-content: center;
         overflow: hidden;
+        flex: 0 0 auto;
+        box-shadow: 0 14px 26px rgba(15,23,42,0.12);
+        perspective: 700px;
+    }
+
+    .cart-item-img::after {
+        content: "";
+        position: absolute;
+        left: 22%;
+        right: 22%;
+        bottom: 9px;
+        height: 13px;
+        border-radius: 50%;
+        background: rgba(15,23,42,0.24);
+        filter: blur(5px);
     }
 
     .cart-item-img img {
-        max-width: 80%;
-        max-height: 80%;
+        position: relative;
+        z-index: 1;
+        max-width: 90%;
+        max-height: 90%;
         object-fit: contain;
+        filter: drop-shadow(0 12px 10px rgba(15,23,42,0.22));
+        transform: rotateY(-8deg) translateZ(24px);
     }
 
     .cart-item-name {
         font-size: 18px;
-        font-weight: 500;
+        font-weight: 900;
         text-decoration: none;
         color: var(--text-color);
     }
@@ -71,8 +112,19 @@
         color: var(--primary);
     }
 
+    .remove-link {
+        color: #dc2626;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 800;
+        padding: 8px 12px;
+        background: #fff0ef;
+        border: 1px solid #ffd0cc;
+        border-radius: 8px;
+    }
+
     .cart-summary {
-        margin-top: 40px;
+        margin-top: 30px;
         display: flex;
         flex-direction: column;
         align-items: flex-end;
@@ -81,95 +133,112 @@
     .summary-row {
         display: flex;
         justify-content: space-between;
-        width: 300px;
-        margin-bottom: 15px;
+        width: min(360px, 100%);
+        margin-bottom: 14px;
         font-size: 18px;
     }
 
     .summary-total {
-        font-size: 24px;
-        font-weight: 500;
+        font-size: 25px;
+        font-weight: 900;
         color: var(--text-color);
-        padding-top: 15px;
+        padding-top: 14px;
         border-top: 1px solid var(--border);
-        margin-bottom: 30px;
+        margin-bottom: 22px;
     }
 
-    .checkout-btn {
-        background: var(--text-color);
-        color: #fff;
-        padding: 16px 40px;
-        border-radius: 8px;
-        text-decoration: none;
-        font-size: 18px;
-        font-weight: 500;
-        transition: var(--transition);
-        display: inline-block;
+    .empty-cart {
         text-align: center;
+        padding: 68px 0;
     }
 
-    .checkout-btn:hover {
-        background: #232220;
-        transform: translateY(-2px);
-        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    .empty-cart img {
+        width: 190px;
+        height: 190px;
+        object-fit: contain;
+        margin-bottom: 18px;
+        padding: 18px;
+        border-radius: 28px;
+        background:
+            radial-gradient(circle at 50% 78%, rgba(168,121,59,0.20), transparent 46%),
+            linear-gradient(145deg, rgba(255,255,255,0.96), rgba(238,242,246,0.90));
+        box-shadow: 0 24px 46px rgba(15,23,42,0.13);
+        filter: drop-shadow(0 20px 18px rgba(15,23,42,0.18));
+        transform: rotateY(-9deg);
+    }
+
+    .empty-cart p {
+        color: var(--muted);
+        font-size: 18px;
+        margin-bottom: 20px;
     }
 </style>
 
 <div class="cart-container">
-    <h1>Giỏ hàng của bạn</h1>
+    <div class="cart-title">
+        <div>
+            <h1>Giỏ hàng của bạn</h1>
+            <p>Kiểm tra sản phẩm trước khi chuyển sang trang quản trị để tạo đơn.</p>
+        </div>
+        <a href="?controller=store&action=index#products" class="btn btn-outline">Mua thêm</a>
+    </div>
 
     <?php if (empty($cartItems)): ?>
-        <div style="text-align: center; padding: 60px 0;">
-            <p style="color: #7A756D; font-size: 18px; margin-bottom: 20px;">Giỏ hàng trống.</p>
-            <a href="?controller=store&action=index" class="btn">Tiếp tục mua sắm</a>
+        <div class="empty-cart">
+            <img src="https://images.pexels.com/photos/4355932/pexels-photo-4355932.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Giỏ hàng trống">
+            <p>Giỏ hàng đang trống.</p>
+            <a href="?controller=store&action=index#products" class="btn">Tiếp tục mua sắm</a>
         </div>
     <?php else: ?>
-        <table class="cart-table">
-            <thead>
-                <tr>
-                    <th>Sản phẩm</th>
-                    <th>Đơn giá</th>
-                    <th>Số lượng</th>
-                    <th>Thành tiền</th>
-                    <th style="text-align: right;">Hành động</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($cartItems as $item): ?>
+        <div class="cart-table-wrap">
+            <table class="cart-table">
+                <thead>
                     <tr>
-                        <td>
-                            <div class="cart-item-info">
-                                <div class="cart-item-img">
-                                    <img src="<?= htmlspecialchars((string)$item['product']['image_url']) ?: 'https://images.unsplash.com/photo-1599839619722-39751411ea63?q=80&w=200&auto=format&fit=crop' ?>" alt="">
-                                </div>
-                                <a href="?controller=store&action=show&id=<?= $item['product']['id'] ?>" class="cart-item-name">
-                                    <?= htmlspecialchars((string)$item['product']['name']) ?>
-                                </a>
-                            </div>
-                        </td>
-                        <td style="font-size: 16px;"><?= number_format($item['product']['price'], 0, ',', '.') ?>đ</td>
-                        <td style="font-size: 16px; font-weight: 500;"><?= $item['quantity'] ?></td>
-                        <td style="font-size: 18px; font-weight: 500;"><?= number_format($item['subtotal'], 0, ',', '.') ?>đ</td>
-                        <td style="text-align: right;">
-                            <a href="?controller=store&action=remove_from_cart&id=<?= $item['product']['id'] ?>" style="color: #dc2626; text-decoration: none; font-size: 14px; padding: 6px 12px; background: #FDEDED; border-radius: 6px; transition: all 0.2s;">Xóa</a>
-                        </td>
+                        <th>Sản phẩm</th>
+                        <th>Đơn giá</th>
+                        <th>Số lượng</th>
+                        <th>Thành tiền</th>
+                        <th style="text-align: right;">Thao tác</th>
                     </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    <?php foreach ($cartItems as $item): ?>
+                        <?php $image = htmlspecialchars((string)($item['product']['image_url'] ?: 'https://images.pexels.com/photos/4389919/pexels-photo-4389919.jpeg?auto=compress&cs=tinysrgb&w=600')); ?>
+                        <tr>
+                            <td>
+                                <div class="cart-item-info">
+                                    <div class="cart-item-img">
+                                        <img src="<?= $image ?>" alt="">
+                                    </div>
+                                    <a href="?controller=store&action=show&id=<?= (int)$item['product']['id'] ?>" class="cart-item-name">
+                                        <?= htmlspecialchars((string)$item['product']['name']) ?>
+                                    </a>
+                                </div>
+                            </td>
+                            <td><strong><?= number_format((float)$item['product']['price'], 0, ',', '.') ?>đ</strong></td>
+                            <td><?= (int)$item['quantity'] ?></td>
+                            <td><strong><?= number_format((float)$item['subtotal'], 0, ',', '.') ?>đ</strong></td>
+                            <td style="text-align: right;">
+                                <a href="?controller=store&action=remove_from_cart&id=<?= (int)$item['product']['id'] ?>" class="remove-link">Xóa</a>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
 
         <div class="cart-summary">
             <div class="summary-row">
-                <span style="color: #7A756D;">Tạm tính:</span>
-                <span><?= number_format($total, 0, ',', '.') ?>đ</span>
+                <span style="color: var(--muted);">Tạm tính:</span>
+                <span><?= number_format((float)$total, 0, ',', '.') ?>đ</span>
             </div>
             <div class="summary-row summary-total">
                 <span>Tổng cộng:</span>
-                <span><?= number_format($total, 0, ',', '.') ?>đ</span>
+                <span><?= number_format((float)$total, 0, ',', '.') ?>đ</span>
             </div>
-            <a href="?controller=dashboard&action=index" class="checkout-btn">Tiến hành đặt hàng</a>
-            <p style="color: #7A756D; font-size: 14px; margin-top: 15px; text-align: right; max-width: 300px;">
-                * Quá trình đặt hàng thực tế hiện đang được quản lý trên Dashboard nội bộ.
+            <a href="?controller=store&action=checkout" class="btn">Thanh toán</a>
+            <p style="color: var(--muted); font-size: 14px; margin-top: 12px; text-align: right; max-width: 360px;">
+                Điền thông tin nhận hàng và chọn phương thức thanh toán ở bước tiếp theo.
             </p>
         </div>
     <?php endif; ?>

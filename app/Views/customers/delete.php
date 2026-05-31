@@ -1,10 +1,16 @@
 <?php require ROOT_PATH . '/app/Views/layouts/header.php'; ?>
+
 <section class="card">
-    <h2>Xoa customer</h2>
-    <p>Ban co chac chan muon xoa customer <strong><?= htmlspecialchars((string)$item['full_name']) ?></strong> (ID <?= htmlspecialchars((string)$item['id']) ?>)?</p>
-    <form method="post" action="?controller=customer&action=destroy&id=<?= $item['id'] ?>">
-        <button type="submit" style="background:#dc2626;">Xoa</button>
-        <a class="btn secondary" href="?controller=customer&action=index">Huy</a>
+    <h2>Xóa khách hàng</h2>
+    <p>Bạn có chắc chắn muốn xóa khách hàng <strong><?= htmlspecialchars((string)$item['full_name']) ?></strong>?</p>
+    <p class="muted">Nếu khách hàng đã có đơn hàng, thao tác có thể bị ràng buộc bởi cơ sở dữ liệu.</p>
+
+    <form method="post" action="?controller=customer&action=destroy&id=<?= (int)$item['id'] ?>">
+        <div class="form-actions">
+            <button class="btn danger" type="submit">Xóa khách hàng</button>
+            <a class="btn secondary" href="?controller=customer&action=index">Hủy</a>
+        </div>
     </form>
 </section>
+
 <?php require ROOT_PATH . '/app/Views/layouts/footer.php'; ?>

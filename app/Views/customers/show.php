@@ -1,13 +1,27 @@
 <?php require ROOT_PATH . '/app/Views/layouts/header.php'; ?>
+
 <section class="card">
-    <h2>Chi tiet customer</h2>
-    <p><strong>ID:</strong> <?= htmlspecialchars((string)$item['id']) ?></p>
-    <p><strong>Full name:</strong> <?= htmlspecialchars((string)$item['full_name']) ?></p>
-    <p><strong>Phone:</strong> <?= htmlspecialchars((string)$item['phone']) ?></p>
-    <p><strong>Email:</strong> <?= htmlspecialchars((string)$item['email']) ?></p>
-    <p><strong>Address:</strong> <?= htmlspecialchars((string)$item['address']) ?></p>
-    <a class="btn" href="?controller=customer&action=edit&id=<?= $item['id'] ?>">Sua</a>
-    <a class="btn secondary" href="?controller=customer&action=delete&id=<?= $item['id'] ?>">Xoa</a>
-    <a class="btn secondary" href="?controller=customer&action=index">Quay lai</a>
+    <h2><?= htmlspecialchars((string)$item['full_name']) ?></h2>
+    <p class="muted">Thông tin chi tiết khách hàng.</p>
+
+    <div class="table-wrap">
+        <table style="min-width:520px;">
+            <tbody>
+                <tr><th>ID</th><td><?= (int)$item['id'] ?></td></tr>
+                <tr><th>Họ và tên</th><td><?= htmlspecialchars((string)$item['full_name']) ?></td></tr>
+                <tr><th>Số điện thoại</th><td><?= htmlspecialchars((string)$item['phone']) ?></td></tr>
+                <tr><th>Email</th><td><?= htmlspecialchars((string)$item['email']) ?></td></tr>
+                <tr><th>Địa chỉ</th><td><?= htmlspecialchars((string)$item['address']) ?></td></tr>
+                <tr><th>Ngày tạo</th><td><?= htmlspecialchars((string)$item['created_at']) ?></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="form-actions">
+        <a class="btn" href="?controller=customer&action=edit&id=<?= (int)$item['id'] ?>">Sửa</a>
+        <a class="btn danger" href="?controller=customer&action=delete&id=<?= (int)$item['id'] ?>">Xóa</a>
+        <a class="btn secondary" href="?controller=customer&action=index">Quay lại</a>
+    </div>
 </section>
+
 <?php require ROOT_PATH . '/app/Views/layouts/footer.php'; ?>

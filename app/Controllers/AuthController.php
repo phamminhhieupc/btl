@@ -3,19 +3,23 @@
 namespace App\Controllers;
 
 use App\Models\UserModel;
+use App\Models\UserRoleModel;
 
 class AuthController extends BaseCrudController
 {
     protected string $resource = 'auth';
-    protected array $publicActions = ['login'];
+    protected array $publicActions = ['login', 'register', 'forgotPassword'];
 
     private UserModel $model;
+    private UserRoleModel $userRoleModel;
+    private \PDO $db;
 
     public function __construct()
     {
         $dbConnection = new \DatabaseConnection();
-        $db = $dbConnection->connect();
-        $this->model = new UserModel($db);
+        $this->db = $dbConnection->connect();
+        $this->model = new UserModel($this->db);
+        $this->userRoleModel = new UserRoleModel($this->db);
     }
 
     public function login(): void
@@ -31,44 +35,155 @@ class AuthController extends BaseCrudController
         $password = (string)($payload['password'] ?? '');
 
         if ($login === '' || $password === '') {
-            $this->setFlash('error', 'login and password are required');
+            $this->setFlash('error', 'Vui lòng nhập tài khoản và mật khẩu');
             $this->redirect('?controller=auth&action=login');
-            return;
         }
 
         if ($this->isLockedOut($login)) {
-            $this->setFlash('error', 'Too many failed attempts. Please wait before trying again.');
+            $this->setFlash('error', 'Bạn đăng nhập sai quá nhiều lần. Vui lòng thử lại sau.');
             $this->redirect('?controller=auth&action=login');
-            return;
         }
 
         $user = $this->model->readActiveByLogin($login)->fetch(\PDO::FETCH_ASSOC);
         if (!$user || !password_verify($password, (string)$user['password_hash'])) {
             $this->recordFailedAttempt($login);
-            $this->setFlash('error', 'Invalid credentials');
+            $this->setFlash('error', 'Tài khoản hoặc mật khẩu không đúng');
             $this->redirect('?controller=auth&action=login');
-            return;
         }
 
         $this->clearFailedAttempts($login);
+        $this->loginUser($user);
 
-        $_SESSION['auth_user'] = [
-            'id' => (int)$user['id'],
-            'username' => $user['username'],
-            'email' => $user['email'],
-            'full_name' => $user['full_name'],
-            'status' => $user['status'],
-        ];
-        $_SESSION['permissions'] = array_column($this->model->getPermissions((int)$user['id'])->fetchAll(\PDO::FETCH_ASSOC), 'code');
+        $this->setFlash('success', 'Đăng nhập thành công');
+        $this->redirect($this->userIsAdmin((int)$user['id']) ? '?controller=dashboard&action=index' : '?controller=store&action=index');
+    }
 
-        $this->setFlash('success', 'Login success');
-        $this->redirect('?controller=dashboard&action=index');
+    public function register(): void
+    {
+        $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+        if ($method === 'GET') {
+            require ROOT_PATH . '/app/Views/auth/register.php';
+            return;
+        }
+
+        $payload = $this->requestData();
+        $username = trim((string)($payload['username'] ?? ''));
+        $email = trim((string)($payload['email'] ?? ''));
+        $password = (string)($payload['password'] ?? '');
+        $confirmPassword = (string)($payload['confirm_password'] ?? '');
+        $fullName = trim((string)($payload['full_name'] ?? ''));
+        $phone = trim((string)($payload['phone'] ?? ''));
+
+        if ($username === '' || $email === '' || $password === '' || $fullName === '') {
+            $this->setFlash('error', 'Vui lòng nhập đầy đủ tên đăng nhập, email, mật khẩu và họ tên');
+            $this->redirect('?controller=auth&action=register');
+        }
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->setFlash('error', 'Email không hợp lệ');
+            $this->redirect('?controller=auth&action=register');
+        }
+
+        if (strlen($password) < 6) {
+            $this->setFlash('error', 'Mật khẩu phải có ít nhất 6 ký tự');
+            $this->redirect('?controller=auth&action=register');
+        }
+
+        if ($password !== $confirmPassword) {
+            $this->setFlash('error', 'Mật khẩu nhập lại không khớp');
+            $this->redirect('?controller=auth&action=register');
+        }
+
+        if ($this->model->existsByUsername($username)) {
+            $this->setFlash('error', 'Tên đăng nhập đã tồn tại');
+            $this->redirect('?controller=auth&action=register');
+        }
+
+        if ($this->model->existsByEmail($email)) {
+            $this->setFlash('error', 'Email đã tồn tại');
+            $this->redirect('?controller=auth&action=register');
+        }
+
+        $this->model->username = $username;
+        $this->model->email = $email;
+        $this->model->password_hash = password_hash($password, PASSWORD_BCRYPT);
+        $this->model->full_name = $fullName;
+        $this->model->phone = $phone;
+        $this->model->status = 'active';
+
+        try {
+            $this->db->beginTransaction();
+            if (!$this->model->create()) {
+                throw new \RuntimeException('Tạo tài khoản thất bại');
+            }
+
+            $userId = (int)$this->db->lastInsertId();
+            $customerRoleId = $this->ensureCustomerRole();
+            if (!$this->userRoleModel->exists($userId, $customerRoleId)) {
+                $this->userRoleModel->assign($userId, $customerRoleId);
+            }
+
+            $this->db->commit();
+            $user = $this->model->readById($userId)->fetch(\PDO::FETCH_ASSOC);
+            $this->loginUser($user);
+            $this->setFlash('success', 'Tạo tài khoản thành công');
+            $this->redirect('?controller=store&action=index');
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            $this->setFlash('error', $e->getMessage());
+            $this->redirect('?controller=auth&action=register');
+        }
+    }
+
+    public function forgotPassword(): void
+    {
+        $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+        if ($method === 'GET') {
+            require ROOT_PATH . '/app/Views/auth/forgot_password.php';
+            return;
+        }
+
+        $payload = $this->requestData();
+        $login = trim((string)($payload['login'] ?? ''));
+        $password = (string)($payload['password'] ?? '');
+        $confirmPassword = (string)($payload['confirm_password'] ?? '');
+
+        if ($login === '' || $password === '') {
+            $this->setFlash('error', 'Vui lòng nhập tài khoản/email và mật khẩu mới');
+            $this->redirect('?controller=auth&action=forgotPassword');
+        }
+
+        if (strlen($password) < 6) {
+            $this->setFlash('error', 'Mật khẩu mới phải có ít nhất 6 ký tự');
+            $this->redirect('?controller=auth&action=forgotPassword');
+        }
+
+        if ($password !== $confirmPassword) {
+            $this->setFlash('error', 'Mật khẩu nhập lại không khớp');
+            $this->redirect('?controller=auth&action=forgotPassword');
+        }
+
+        $user = $this->model->readByLogin($login)->fetch(\PDO::FETCH_ASSOC);
+        if (!$user) {
+            $this->setFlash('error', 'Không tìm thấy tài khoản hoặc email này');
+            $this->redirect('?controller=auth&action=forgotPassword');
+        }
+
+        if (!$this->model->updatePassword((int)$user['id'], password_hash($password, PASSWORD_BCRYPT))) {
+            $this->setFlash('error', 'Đặt lại mật khẩu thất bại');
+            $this->redirect('?controller=auth&action=forgotPassword');
+        }
+
+        $this->setFlash('success', 'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.');
+        $this->redirect('?controller=auth&action=login');
     }
 
     public function logout(): void
     {
         unset($_SESSION['auth_user'], $_SESSION['permissions']);
-        $this->setFlash('success', 'Logout success');
+        $this->setFlash('success', 'Đăng xuất thành công');
         $this->redirect('?controller=auth&action=login');
     }
 
@@ -104,6 +219,50 @@ class AuthController extends BaseCrudController
             'permission_code' => $permissionCode,
             'has_permission' => $hasPermission,
         ]);
+    }
+
+    private function loginUser(array $user): void
+    {
+        $_SESSION['auth_user'] = [
+            'id' => (int)$user['id'],
+            'username' => $user['username'],
+            'email' => $user['email'],
+            'full_name' => $user['full_name'],
+            'status' => $user['status'],
+        ];
+        $_SESSION['permissions'] = array_column($this->model->getPermissions((int)$user['id'])->fetchAll(\PDO::FETCH_ASSOC), 'code');
+    }
+
+    private function ensureCustomerRole(): int
+    {
+        $stmt = $this->db->prepare('SELECT id FROM roles WHERE name = :name LIMIT 1');
+        $roleName = 'customer';
+        $stmt->bindParam(':name', $roleName);
+        $stmt->execute();
+        $roleId = $stmt->fetchColumn();
+        if ($roleId) {
+            return (int)$roleId;
+        }
+
+        $insert = $this->db->prepare('INSERT INTO roles (name, description) VALUES (:name, :description)');
+        $description = 'Tài khoản khách hàng';
+        $insert->bindParam(':name', $roleName);
+        $insert->bindParam(':description', $description);
+        $insert->execute();
+
+        return (int)$this->db->lastInsertId();
+    }
+
+    private function userIsAdmin(int $userId): bool
+    {
+        $stmt = $this->db->prepare("SELECT 1
+            FROM user_roles ur
+            INNER JOIN roles r ON r.id = ur.role_id
+            WHERE ur.user_id = :user_id AND r.name IN ('admin', 'manager', 'staff')
+            LIMIT 1");
+        $stmt->bindValue(':user_id', $userId, \PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetch(\PDO::FETCH_ASSOC) !== false;
     }
 
     private function failedAttemptsKey(): string

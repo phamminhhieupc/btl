@@ -70,6 +70,26 @@ class ProductModel extends CoreModel{
         $stmt->execute();
         return $stmt;
     }
+    public function searchByKeyword($keyword, ?string $status = null){
+        $SQL = "select * from $this->table
+                where (sku like :sku_keyword or name like :name_keyword or brand like :brand_keyword or model like :model_keyword)";
+        if ($status !== null) {
+            $SQL .= " and status = :status";
+        }
+        $SQL .= " order by id desc";
+
+        $stmt = $this->conn->prepare($SQL);
+        $keyword = "%$keyword%";
+        $stmt->bindParam(':sku_keyword', $keyword);
+        $stmt->bindParam(':name_keyword', $keyword);
+        $stmt->bindParam(':brand_keyword', $keyword);
+        $stmt->bindParam(':model_keyword', $keyword);
+        if ($status !== null) {
+            $stmt->bindParam(':status', $status);
+        }
+        $stmt->execute();
+        return $stmt;
+    }
     public function readByCategoryId($category_id){
         $SQL = "select * from $this->table where category_id = :category_id";
         $stmt = $this->conn->prepare($SQL);

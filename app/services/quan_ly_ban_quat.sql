@@ -33,6 +33,17 @@ CREATE TABLE `categories` (
   `description` varchar(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dữ liệu cho bảng `categories`
+--
+
+INSERT INTO `categories` (`id`, `name`, `description`) VALUES
+(1, 'Quạt đứng', 'Quạt cây dùng cho phòng khách, phòng ngủ và văn phòng'),
+(2, 'Quạt để bàn', 'Quạt nhỏ gọn đặt bàn học, bàn làm việc'),
+(3, 'Quạt trần', 'Quạt trần trang trí, lưu thông gió cho không gian lớn'),
+(4, 'Quạt treo tường', 'Quạt tiết kiệm diện tích, phù hợp cửa hàng và phòng nhỏ'),
+(5, 'Quạt không cánh', 'Quạt hiện đại, an toàn và dễ vệ sinh');
+
 -- --------------------------------------------------------
 
 --
@@ -47,6 +58,15 @@ CREATE TABLE `customers` (
   `address` varchar(255) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dữ liệu cho bảng `customers`
+--
+
+INSERT INTO `customers` (`id`, `full_name`, `phone`, `email`, `address`, `created_at`) VALUES
+(1, 'Nguyễn Văn An', '0901234567', 'an.nguyen@example.com', '12 Nguyễn Trãi, Thanh Xuân, Hà Nội', current_timestamp()),
+(2, 'Trần Thị Bình', '0912345678', 'binh.tran@example.com', '25 Lê Lợi, Quận 1, TP.HCM', current_timestamp()),
+(3, 'Lê Minh Cường', '0987654321', 'cuong.le@example.com', '88 Hải Phòng, Đà Nẵng', current_timestamp());
 
 -- --------------------------------------------------------
 
@@ -105,6 +125,23 @@ CREATE TABLE `order_items` (
   `line_total` decimal(12,2) NOT NULL DEFAULT 0.00
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dữ liệu cho bảng `orders`
+--
+
+INSERT INTO `orders` (`id`, `order_code`, `customer_id`, `created_by`, `order_date`, `status`, `subtotal`, `discount_amount`, `total_amount`, `payment_method`, `payment_status`, `note`, `created_at`, `updated_at`) VALUES
+(1, 'DH-20260531001', 1, 1, '2026-05-31 09:00:00', 'confirmed', 3600000.00, 0.00, 3600000.00, 'cash', 'paid', 'Giao giờ hành chính', current_timestamp(), current_timestamp()),
+(2, 'DH-20260531002', 2, 1, '2026-05-31 10:15:00', 'pending', 4600000.00, 200000.00, 4400000.00, 'bank_transfer', 'unpaid', 'Khách cần tư vấn lắp đặt quạt trần', current_timestamp(), current_timestamp());
+
+--
+-- Dữ liệu cho bảng `order_items`
+--
+
+INSERT INTO `order_items` (`id`, `order_id`, `product_id`, `quantity`, `unit_price`, `discount_amount`, `line_total`) VALUES
+(1, 1, 1, 1, 2250000.00, 0.00, 2250000.00),
+(2, 1, 2, 1, 1350000.00, 0.00, 1350000.00),
+(3, 2, 3, 1, 4600000.00, 0.00, 4600000.00);
+
 -- --------------------------------------------------------
 
 --
@@ -125,11 +162,11 @@ INSERT INTO `permissions` (`id`, `code`, `description`) VALUES
 (1, 'dashboard.view', 'Xem dashboard'),
 (2, 'product.view', 'Xem san pham'),
 (3, 'product.create', 'Them san pham'),
-(4, 'product.update', 'Sua san pham'),
-(5, 'product.delete', 'Xoa san pham'),
+(4, 'product.update', 'Sửa sản phẩm'),
+(5, 'product.delete', 'Xóa sản phẩm'),
 (6, 'order.view', 'Xem don hang'),
-(7, 'order.create', 'Tao don hang'),
-(8, 'order.update', 'Cap nhat don hang'),
+(7, 'order.create', 'Tạo đơn hàng'),
+(8, 'order.update', 'Cập nhật đơn hàng'),
 (9, 'order.cancel', 'Huy don hang'),
 (10, 'customer.view', 'Xem khach hang'),
 (11, 'customer.create', 'Them khach hang'),
@@ -159,6 +196,18 @@ CREATE TABLE `products` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dữ liệu cho bảng `products`
+--
+
+INSERT INTO `products` (`id`, `sku`, `name`, `category_id`, `brand`, `model`, `power_w`, `wind_levels`, `price`, `cost_price`, `stock_qty`, `image_url`, `status`, `created_at`, `updated_at`) VALUES
+(1, 'KF-01', 'Quạt đứng Kimson KF-01', 1, 'Kimson', 'KF-01', 55, 5, 2250000.00, 1850000.00, 24, '', 'selling', current_timestamp(), current_timestamp()),
+(2, 'KF-02', 'Quạt để bàn Kimson KF-02', 2, 'Kimson', 'KF-02', 35, 4, 1350000.00, 980000.00, 38, '', 'selling', current_timestamp(), current_timestamp()),
+(3, 'KF-03', 'Quạt trần Kimson KF-03', 3, 'Kimson', 'KF-03', 70, 6, 4600000.00, 3900000.00, 12, '', 'selling', current_timestamp(), current_timestamp()),
+(4, 'KF-04', 'Quạt treo tường Kimson KF-04', 4, 'Kimson', 'KF-04', 45, 3, 980000.00, 720000.00, 30, '', 'selling', current_timestamp(), current_timestamp()),
+(5, 'KF-05', 'Quạt không cánh Kimson KF-05', 5, 'Kimson', 'KF-05', 42, 8, 3650000.00, 3000000.00, 16, '', 'selling', current_timestamp(), current_timestamp()),
+(6, 'KF-06', 'Quạt điều hòa Kimson KF-06', 1, 'Kimson', 'KF-06', 90, 4, 2890000.00, 2400000.00, 10, '', 'selling', current_timestamp(), current_timestamp());
 
 -- --------------------------------------------------------
 
@@ -252,7 +301,7 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `username`, `email`, `password_hash`, `full_name`, `phone`, `status`, `created_at`, `updated_at`) VALUES
-(1, 'admin', 'admin@example.com', '$2y$10$replace_with_real_bcrypt_hash', 'System Admin', '0900000000', 'active', '2026-05-15 19:14:40', '2026-05-15 19:14:40');
+(1, 'admin', 'admin@example.com', '$2y$10$1tVkeNl1cwZwIDCFzCQ0AuuZAQ7wKJKjmkAMcYnfiUUsle0xz8b8K', 'Quản trị viên', '0900000000', 'active', '2026-05-15 19:14:40', '2026-05-15 19:14:40');
 
 -- --------------------------------------------------------
 
