@@ -6,7 +6,7 @@
     <title>Kimson Fan Store</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-color: #fffdf9;
@@ -26,13 +26,14 @@
         html { scroll-behavior: smooth; }
 
         body {
-            font-family: "Outfit", Arial, sans-serif;
+            font-family: "Outfit", "Inter", Arial, sans-serif;
             background:
                 radial-gradient(circle at 8% 12%, rgba(168, 121, 59, 0.08), transparent 28%),
                 radial-gradient(circle at 92% 18%, rgba(214, 184, 139, 0.18), transparent 30%),
                 var(--bg-color);
             color: var(--text-color);
             line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
         }
 
         a { color: inherit; }

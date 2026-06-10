@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kimson Fan - Tài khoản</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg: #fffaf3;
@@ -24,12 +27,13 @@
         body {
             margin: 0;
             min-height: 100vh;
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: "Inter", "Outfit", Arial, sans-serif;
             color: var(--text);
             background:
                 radial-gradient(circle at 10% 8%, rgba(34, 211, 238, 0.14), transparent 30%),
                 radial-gradient(circle at 88% 14%, rgba(246, 191, 112, 0.24), transparent 32%),
                 linear-gradient(180deg, #fffaf3 0%, #f6fbff 54%, #fff8ed 100%);
+            -webkit-font-smoothing: antialiased;
         }
 
         a { color: inherit; }

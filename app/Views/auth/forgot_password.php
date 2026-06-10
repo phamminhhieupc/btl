@@ -1,20 +1,21 @@
 <?php require ROOT_PATH . '/app/Views/layouts/auth_header.php'; ?>
 
 <h2>Quên mật khẩu</h2>
-<p class="muted">Nhập username hoặc email đã đăng ký, sau đó đặt mật khẩu mới. Đây là luồng demo vì project chưa có gửi email.</p>
+<p class="muted">Nhập tài khoản (hoặc email) và <strong>số điện thoại đã đăng ký</strong> để xác minh danh tính.</p>
 
 <form method="post" action="?controller=auth&action=forgotPassword">
-    <label>Tên đăng nhập hoặc Email</label>
-    <input type="text" name="login" required placeholder="admin hoặc khach">
+    <input type="hidden" name="step" value="verify">
 
-    <label>Mật khẩu mới</label>
-    <input type="password" name="password" required minlength="6">
+    <label for="fp-login">Tên đăng nhập hoặc Email</label>
+    <input id="fp-login" type="text" name="login" required placeholder="Nhập tài khoản hoặc email"
+           value="<?= htmlspecialchars($_POST['login'] ?? '') ?>">
 
-    <label>Nhập lại mật khẩu mới</label>
-    <input type="password" name="confirm_password" required minlength="6">
+    <label for="fp-phone">Số điện thoại đã đăng ký</label>
+    <input id="fp-phone" type="tel" name="phone" required placeholder="Ví dụ: 0901234567"
+           value="<?= htmlspecialchars($_POST['phone'] ?? '') ?>">
 
     <div class="form-actions">
-        <button type="submit">Đặt lại mật khẩu</button>
+        <button type="submit">Xác minh danh tính</button>
         <a class="btn secondary" href="?controller=auth&action=login">Quay lại đăng nhập</a>
     </div>
 </form>

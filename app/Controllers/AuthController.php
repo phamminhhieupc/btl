@@ -140,44 +140,106 @@ class AuthController extends BaseCrudController
     public function forgotPassword(): void
     {
         $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+
+        // ── BƯỚC 1: Hiển thị form xác minh ──────────────────────────────
         if ($method === 'GET') {
-            require ROOT_PATH . '/app/Views/auth/forgot_password.php';
+            // Nếu đã xác minh xong, hiển thị form đổi mật khẩu
+            if ($this->hasValidResetToken()) {
+                require ROOT_PATH . '/app/Views/auth/forgot_password_reset.php';
+            } else {
+                require ROOT_PATH . '/app/Views/auth/forgot_password.php';
+            }
             return;
         }
 
+        // ── BƯỚC 2: Xử lý xác minh danh tính (login + phone) ────────────
         $payload = $this->requestData();
-        $login = trim((string)($payload['login'] ?? ''));
-        $password = (string)($payload['password'] ?? '');
-        $confirmPassword = (string)($payload['confirm_password'] ?? '');
+        $step = trim((string)($payload['step'] ?? ''));
 
-        if ($login === '' || $password === '') {
-            $this->setFlash('error', 'Vui lòng nhập tài khoản/email và mật khẩu mới');
+        if ($step === 'verify') {
+            $login = trim((string)($payload['login'] ?? ''));
+            $phone = preg_replace('/\D/', '', (string)($payload['phone'] ?? ''));
+
+            if ($login === '' || $phone === '') {
+                $this->setFlash('error', 'Vui lòng nhập đầy đủ tài khoản/email và số điện thoại');
+                $this->redirect('?controller=auth&action=forgotPassword');
+            }
+
+            $user = $this->model->readByLogin($login)->fetch(\PDO::FETCH_ASSOC);
+            if (!$user) {
+                $this->setFlash('error', 'Không tìm thấy tài khoản hoặc email này');
+                $this->redirect('?controller=auth&action=forgotPassword');
+            }
+
+            // So khớp số điện thoại (chỉ giữ chữ số để so sánh)
+            $storedPhone = preg_replace('/\D/', '', (string)($user['phone'] ?? ''));
+            if ($storedPhone === '' || $storedPhone !== $phone) {
+                $this->setFlash('error', 'Số điện thoại không khớp với tài khoản này');
+                $this->redirect('?controller=auth&action=forgotPassword');
+            }
+
+            // Tạo reset token ngắn hạn lưu vào session (hết hạn sau 10 phút)
+            $_SESSION['pwd_reset'] = [
+                'user_id'    => (int)$user['id'],
+                'token'      => bin2hex(random_bytes(16)),
+                'expires_at' => time() + 600,
+            ];
+
+            $this->setFlash('success', 'Xác minh thành công! Hãy đặt mật khẩu mới.');
             $this->redirect('?controller=auth&action=forgotPassword');
         }
 
-        if (strlen($password) < 6) {
-            $this->setFlash('error', 'Mật khẩu mới phải có ít nhất 6 ký tự');
-            $this->redirect('?controller=auth&action=forgotPassword');
+        // ── BƯỚC 3: Đổi mật khẩu mới ────────────────────────────────────
+        if ($step === 'reset') {
+            if (!$this->hasValidResetToken()) {
+                $this->setFlash('error', 'Phiên đặt lại mật khẩu đã hết hạn. Vui lòng xác minh lại.');
+                $this->redirect('?controller=auth&action=forgotPassword');
+            }
+
+            $password        = (string)($payload['password'] ?? '');
+            $confirmPassword = (string)($payload['confirm_password'] ?? '');
+
+            if (strlen($password) < 6) {
+                $this->setFlash('error', 'Mật khẩu mới phải có ít nhất 6 ký tự');
+                $this->redirect('?controller=auth&action=forgotPassword');
+            }
+
+            if ($password !== $confirmPassword) {
+                $this->setFlash('error', 'Mật khẩu nhập lại không khớp');
+                $this->redirect('?controller=auth&action=forgotPassword');
+            }
+
+            $userId = (int)$_SESSION['pwd_reset']['user_id'];
+            if (!$this->model->updatePassword($userId, password_hash($password, PASSWORD_BCRYPT))) {
+                $this->setFlash('error', 'Đặt lại mật khẩu thất bại');
+                $this->redirect('?controller=auth&action=forgotPassword');
+            }
+
+            // Xóa token sau khi dùng
+            unset($_SESSION['pwd_reset']);
+
+            $this->setFlash('success', 'Đặt lại mật khẩu thành công! Vui lòng đăng nhập.');
+            $this->redirect('?controller=auth&action=login');
         }
 
-        if ($password !== $confirmPassword) {
-            $this->setFlash('error', 'Mật khẩu nhập lại không khớp');
-            $this->redirect('?controller=auth&action=forgotPassword');
-        }
+        // step không hợp lệ
+        $this->redirect('?controller=auth&action=forgotPassword');
+    }
 
-        $user = $this->model->readByLogin($login)->fetch(\PDO::FETCH_ASSOC);
-        if (!$user) {
-            $this->setFlash('error', 'Không tìm thấy tài khoản hoặc email này');
-            $this->redirect('?controller=auth&action=forgotPassword');
+    /**
+     * Kiểm tra session reset token còn hợp lệ (tồn tại và chưa hết hạn).
+     */
+    private function hasValidResetToken(): bool
+    {
+        $reset = $_SESSION['pwd_reset'] ?? null;
+        if (!$reset) {
+            return false;
         }
-
-        if (!$this->model->updatePassword((int)$user['id'], password_hash($password, PASSWORD_BCRYPT))) {
-            $this->setFlash('error', 'Đặt lại mật khẩu thất bại');
-            $this->redirect('?controller=auth&action=forgotPassword');
+        if ((int)($reset['expires_at'] ?? 0) < time()) {
+            unset($_SESSION['pwd_reset']);
+            return false;
         }
-
-        $this->setFlash('success', 'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.');
-        $this->redirect('?controller=auth&action=login');
+        return true;
     }
 
     public function logout(): void
